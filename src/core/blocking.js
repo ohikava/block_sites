@@ -1,0 +1,73 @@
+import { isRuleBlocked } from './state.js';
+
+function codedError(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
+export function dnrRuleId(ruleId) {
+  let hash = 0x811c9dc5;
+  for (const character of String(ruleId)) {
+    hash ^= character.codePointAt(0);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash & 0x7fffffff) || 1;
+}
+
+export function buildBlockingRules(state, blockedPageBaseUrl) {
+  let blockedPage;
+  try {
+    blockedPage = new URL(blockedPageBaseUrl);
+  } catch {
+    throw codedError('INVALID_BLOCKED_PAGE_URL', 'Некорректный адрес страницы блокировки');
+  }
+  if (blockedPage.protocol !== 'chrome-extension:') {
+    throw codedError('INVALID_BLOCKED_PAGE_URL', 'Страница блокировки должна принадлежать расширению');
+  }
+
+  const usedIds = new Map();
+  return state.rules.filter(isRuleBlocked).map((rule) => {
+    const id = dnrRuleId(rule.id);
+    const collision = usedIds.get(id);
+    if (collision && collision !== rule.id) {
+      throw codedError('DNR_RULE_ID_COLLISION', 'Конфликт идентификаторов правил блокировки');
+    }
+    usedIds.set(id, rule.id);
+
+    const redirect = new URL(blockedPage.href);
+    redirect.searchParams.set('rule', rule.id);
+    return {
+      id,
+      priority: 1,
+      action: { type: 'redirect', redirect: { url: redirect.href } },
+      condition: {
+        urlFilter: `||${rule.domain}^`,
+        resourceTypes: ['main_frame'],
+      },
+    };
+  });
+}
+
+export function diffBlockingRules(currentRules, desiredRules) {
+  const currentById = new Map(currentRules.map((rule) => [rule.id, rule]));
+  const desiredById = new Map(desiredRules.map((rule) => [rule.id, rule]));
+  const removeRuleIds = [];
+  const addRules = [];
+
+  for (const current of currentRules) {
+    const desired = desiredById.get(current.id);
+    if (!desired || JSON.stringify(current) !== JSON.stringify(desired)) {
+      removeRuleIds.push(current.id);
+    }
+  }
+
+  for (const desired of desiredRules) {
+    const current = currentById.get(desired.id);
+    if (!current || JSON.stringify(current) !== JSON.stringify(desired)) {
+      addRules.push(desired);
+    }
+  }
+
+  return { removeRuleIds, addRules };
+}
