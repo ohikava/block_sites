@@ -1,0 +1,48 @@
+.settings {
+  width: min(920px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 56px 0 80px;
+}
+
+.hero { margin-bottom: 32px; }
+.hero h1 { margin: 4px 0 8px; font-size: clamp(2rem, 5vw, 3.3rem); letter-spacing: -0.04em; }
+.hero p { max-width: 620px; margin: 0; color: var(--muted); font-size: 1.05rem; }
+.eyebrow { color: var(--accent) !important; font-weight: 750; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.75rem !important; }
+
+.panel {
+  padding: 24px;
+  margin-bottom: 40px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.panel h2, .section-heading h2 { margin: 0; }
+.rule-form { display: grid; grid-template-columns: minmax(220px, 1fr) 110px 110px; gap: 14px; margin-top: 20px; align-items: end; }
+.field { display: grid; gap: 7px; color: var(--muted); font-size: 0.88rem; font-weight: 650; }
+.field input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--bg); }
+.form-actions { display: flex; gap: 10px; grid-column: 1 / -1; }
+.feedback { min-height: 1.4em; margin: 14px 0 0; color: var(--danger); }
+
+.section-heading { display: flex; justify-content: space-between; gap: 20px; align-items: baseline; margin-bottom: 16px; }
+.section-heading span { color: var(--muted); font-size: 0.85rem; }
+.rules { display: grid; gap: 12px; }
+.rule-card { display: flex; justify-content: space-between; gap: 20px; padding: 20px; border: 1px solid var(--border); border-left: 4px solid var(--success); border-radius: 14px; background: var(--surface); }
+.rule-card--blocked { border-left-color: var(--blocked); }
+.rule-card h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.rule-card p { margin: 3px 0; }
+.rule-card__usage { color: var(--muted); }
+.rule-card__status { color: var(--success); font-weight: 700; }
+.rule-card--blocked .rule-card__status { color: var(--blocked); }
+.rule-card__pending { color: var(--accent); font-size: 0.88rem; font-weight: 650; }
+.rule-card__actions { display: flex; gap: 8px; align-items: center; }
+.empty-state { padding: 32px; border: 1px dashed var(--border); border-radius: 14px; color: var(--muted); text-align: center; }
+
+@media (max-width: 680px) {
+  .settings { width: min(100% - 24px, 920px); padding-top: 28px; }
+  .rule-form { grid-template-columns: 1fr 1fr; }
+  .field--domain { grid-column: 1 / -1; }
+  .section-heading, .rule-card { align-items: stretch; flex-direction: column; }
+  .rule-card__actions { justify-content: flex-start; }
+}

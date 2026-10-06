@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-muted: #eef2f8;
+  --text: #172033;
+  --muted: #63708a;
+  --border: #dce2ec;
+  --accent: #5267e8;
+  --accent-hover: #4053cb;
+  --danger: #c53b4f;
+  --blocked: #a32d41;
+  --success: #237a52;
+  --focus: #8ba0ff;
+  --shadow: 0 12px 36px rgb(23 32 51 / 10%);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--bg);
+}
+
+button, input { font: inherit; }
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.button {
+  min-height: 42px;
+  padding: 0.65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: white;
+  background: var(--accent);
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.button:hover { background: var(--accent-hover); }
+.button--quiet { color: var(--text); background: var(--surface-muted); }
+.button--danger { color: var(--danger); background: transparent; border-color: var(--border); }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111522;
+    --surface: #1a2030;
+    --surface-muted: #252d40;
+    --text: #f3f5fb;
+    --muted: #a6b0c5;
+    --border: #333d53;
+    --accent: #8393ff;
+    --accent-hover: #7183f5;
+    --danger: #ff8494;
+    --blocked: #ff8494;
+    --success: #6fdaa6;
+    --focus: #a8b4ff;
+    --shadow: 0 16px 42px rgb(0 0 0 / 26%);
+  }
+  .button { color: #111522; }
+  .button--quiet, .button--danger { color: var(--text); }
+}
