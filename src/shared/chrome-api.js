@@ -1,4 +1,5 @@
 const STORAGE_KEY = 'siteTimeLimiter';
+const BROWSER_SESSION_KEY = 'siteTimeLimiterBrowserSession';
 
 export function createChromeAdapter(chromeApi) {
   return {
@@ -18,6 +19,22 @@ export function createChromeAdapter(chromeApi) {
       }
       const [tab] = await chromeApi.tabs.query({ active: true, windowId: window.id });
       return { focused: true, windowType: window.type, url: tab?.url ?? null };
+    },
+
+    async getBrowserSessionId() {
+      const stored = await chromeApi.storage.session.get(BROWSER_SESSION_KEY);
+      if (stored[BROWSER_SESSION_KEY]) return stored[BROWSER_SESSION_KEY];
+      const id = crypto.randomUUID();
+      await chromeApi.storage.session.set({ [BROWSER_SESSION_KEY]: id });
+      return id;
+    },
+
+    getTabs() {
+      return chromeApi.tabs.query({});
+    },
+
+    async redirectTab(tabId, url) {
+      await chromeApi.tabs.update(tabId, { url });
     },
 
     getDynamicRules() {

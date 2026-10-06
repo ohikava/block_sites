@@ -21,6 +21,7 @@ import {
 } from '../shared/messages.js';
 
 const CHECKPOINT_ALARM = 'usage-checkpoint';
+const MAX_TRUSTED_CHECKPOINT_GAP_MS = 2 * 60_000;
 
 function newRecord(nowMs) {
   return {
@@ -66,13 +67,45 @@ export function createTracker(adapter) {
     }
   }
 
+  async function redirectBlockedTabs(record) {
+    let tabs;
+    try {
+      tabs = await adapter.getTabs();
+    } catch {
+      return;
+    }
+    const blockedPage = adapter.getURL('src/ui/blocked.html');
+    const redirects = [];
+    for (const tab of tabs) {
+      if (!Number.isInteger(tab.id) || !tab.url) continue;
+      const rule = findMatchingRule(record.state, tab.url);
+      if (!rule || !isRuleBlocked(rule)) continue;
+      const url = new URL(blockedPage);
+      url.searchParams.set('rule', rule.id);
+      redirects.push(adapter.redirectTab(tab.id, url.href).catch(() => undefined));
+    }
+    await Promise.all(redirects);
+  }
+
   async function refreshActivity(record, nowMs) {
+    const browserSessionId = await adapter.getBrowserSessionId();
     const previousDate = record.state.dateKey;
     let state = reconcileDate(record.state, nowMs);
     const rolledOver = previousDate !== state.dateKey;
 
-    if (!rolledOver && record.session) {
-      state = accrueUsage(state, record.session.ruleId, nowMs - record.session.checkpointAtMs);
+    if (record.session) {
+      const gapMs = nowMs - record.session.checkpointAtMs;
+      const trustedGap =
+        record.session.browserSessionId === browserSessionId &&
+        gapMs >= 0 &&
+        gapMs <= MAX_TRUSTED_CHECKPOINT_GAP_MS;
+      if (trustedGap) {
+        const localDayStartMs = new Date(nowMs).setHours(0, 0, 0, 0);
+        const attributableMs = rolledOver
+          ? nowMs - Math.max(record.session.checkpointAtMs, localDayStartMs)
+          : gapMs;
+        state = accrueUsage(state, record.session.ruleId, attributableMs);
+      }
     }
 
     const context = await adapter.getActiveContext();
@@ -87,10 +120,32 @@ export function createTracker(adapter) {
           ruleId: rule.id,
           startedAtMs: sameSession ? record.session.startedAtMs : nowMs,
           checkpointAtMs: nowMs,
+          browserSessionId,
         }
       : null;
 
     return { ...record, state, session };
+  }
+
+  async function recomputeSession(record, nowMs) {
+    const browserSessionId = await adapter.getBrowserSessionId();
+    const context = await adapter.getActiveContext();
+    const rule =
+      context.focused && context.windowType === 'normal' && context.url
+        ? findMatchingRule(record.state, context.url)
+        : null;
+    if (!rule || isRuleBlocked(rule)) return { ...record, session: null };
+
+    const continuing = record.session?.ruleId === rule.id;
+    return {
+      ...record,
+      session: {
+        ruleId: rule.id,
+        startedAtMs: continuing ? record.session.startedAtMs : nowMs,
+        checkpointAtMs: nowMs,
+        browserSessionId,
+      },
+    };
   }
 
   async function persist(previous, desired, nowMs) {
@@ -103,6 +158,7 @@ export function createTracker(adapter) {
 
     try {
       await syncDnr(next);
+      await redirectBlockedTabs(next);
       return success(publicData(next));
     } catch (error) {
       const rolledBack = errorRecord(
@@ -169,7 +225,8 @@ export function createTracker(adapter) {
         }
 
         if (!mutation.ok) return failure(mutation.code);
-        return persist(previous, { ...current, state: mutation.state }, nowMs);
+        const desired = await recomputeSession({ ...current, state: mutation.state }, nowMs);
+        return persist(previous, desired, nowMs);
       }).catch((error) => failure('INTERNAL_ERROR', error.message));
     },
 

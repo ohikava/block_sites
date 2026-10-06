@@ -45,11 +45,28 @@ test('blocking rules include exhausted sites only and redirect main frames', () 
         },
       },
       condition: {
-        urlFilter: '||xn--e1afmkfd.xn--p1ai^',
+        regexFilter: '^https?://(?:[^/@]+@)?(?:[a-z0-9-]+\\.)*xn--e1afmkfd\\.xn--p1ai\\.?(?::[0-9]+)?(?:[/?#]|$)',
         resourceTypes: ['main_frame'],
       },
     },
   ]);
+});
+
+test('blocking regex covers exact and subdomain hosts with an optional trailing dot', () => {
+  const [blockingRule] = buildBlockingRules(
+    {
+      rules: [rule({ id: 'plain', domain: 'example.com' })],
+    },
+    'chrome-extension://abc/src/ui/blocked.html',
+  );
+  const pattern = new RegExp(blockingRule.condition.regexFilter, 'i');
+
+  assert.equal(pattern.test('https://example.com/path'), true);
+  assert.equal(pattern.test('https://example.com./path'), true);
+  assert.equal(pattern.test('https://music.example.com/path'), true);
+  assert.equal(pattern.test('https://music.example.com./path'), true);
+  assert.equal(pattern.test('https://notexample.com/path'), false);
+  assert.equal(pattern.test('https://example.com.evil.test/path'), false);
 });
 
 test('blocking rule builder rejects a non-extension redirect URL', () => {

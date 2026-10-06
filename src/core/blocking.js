@@ -37,12 +37,13 @@ export function buildBlockingRules(state, blockedPageBaseUrl) {
 
     const redirect = new URL(blockedPage.href);
     redirect.searchParams.set('rule', rule.id);
+    const escapedDomain = rule.domain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return {
       id,
       priority: 1,
       action: { type: 'redirect', redirect: { url: redirect.href } },
       condition: {
-        urlFilter: `||${rule.domain}^`,
+        regexFilter: `^https?://(?:[^/@]+@)?(?:[a-z0-9-]+\\.)*${escapedDomain}\\.?(?::[0-9]+)?(?:[/?#]|$)`,
         resourceTypes: ['main_frame'],
       },
     };

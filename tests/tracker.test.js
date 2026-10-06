@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createTracker } from '../src/background/service-worker.js';
-import { ADD_RULE, DELETE_RULE, GET_STATE } from '../src/shared/messages.js';
+import { ADD_RULE, DELETE_RULE, EDIT_RULE, GET_STATE } from '../src/shared/messages.js';
 
 function baseRecord(overrides = {}) {
   return {
@@ -31,8 +31,10 @@ function fakeAdapter(initial = baseRecord()) {
   let dynamicRules = [];
   let failSave = false;
   let failDnr = false;
+  let browserSessionId = 'browser-session';
+  let tabs = [];
   let idCounter = 1;
-  const calls = { load: 0, save: 0, updateDnr: 0, alarms: [] };
+  const calls = { load: 0, save: 0, updateDnr: 0, alarms: [], redirects: [] };
 
   return {
     calls,
@@ -48,6 +50,12 @@ function fakeAdapter(initial = baseRecord()) {
     set failDnr(value) {
       failDnr = value;
     },
+    set browserSessionId(value) {
+      browserSessionId = value;
+    },
+    set tabs(value) {
+      tabs = value;
+    },
     async loadRecord() {
       calls.load += 1;
       return structuredClone(record);
@@ -59,6 +67,15 @@ function fakeAdapter(initial = baseRecord()) {
     },
     async getActiveContext() {
       return { ...context };
+    },
+    async getBrowserSessionId() {
+      return browserSessionId;
+    },
+    async getTabs() {
+      return structuredClone(tabs);
+    },
+    async redirectTab(tabId, url) {
+      calls.redirects.push({ tabId, url });
     },
     async getDynamicRules() {
       return structuredClone(dynamicRules);
@@ -112,7 +129,14 @@ test('focus loss excludes unfocused time', async () => {
 test('new tracker resumes a persisted checkpoint without double counting', async () => {
   const start = new Date(2026, 9, 6, 10, 0, 0).getTime();
   const adapter = fakeAdapter(
-    baseRecord({ session: { ruleId: 'rule-1', startedAtMs: start, checkpointAtMs: start + 10_000 } }),
+    baseRecord({
+      session: {
+        ruleId: 'rule-1',
+        startedAtMs: start,
+        checkpointAtMs: start + 10_000,
+        browserSessionId: 'browser-session',
+      },
+    }),
   );
 
   await createTracker(adapter).handleActivityEvent(start + 40_000);
@@ -120,7 +144,7 @@ test('new tracker resumes a persisted checkpoint without double counting', async
   assert.equal(adapter.record.session.checkpointAtMs, start + 40_000);
 });
 
-test('date change reconciles before starting a fresh session', async () => {
+test('date change accrues the current-day portion before starting a fresh session', async () => {
   const previous = new Date(2026, 9, 6, 23, 59, 50).getTime();
   const next = new Date(2026, 9, 7, 0, 0, 10).getTime();
   const adapter = fakeAdapter(
@@ -129,14 +153,100 @@ test('date change reconciles before starting a fresh session', async () => {
         ...baseRecord().state,
         rules: [{ ...baseRecord().state.rules[0], usedSeconds: 500 }],
       },
-      session: { ruleId: 'rule-1', startedAtMs: previous, checkpointAtMs: previous },
+      session: {
+        ruleId: 'rule-1',
+        startedAtMs: previous,
+        checkpointAtMs: previous,
+        browserSessionId: 'browser-session',
+      },
     }),
   );
 
   await createTracker(adapter).handleActivityEvent(next);
   assert.equal(adapter.record.state.dateKey, '2026-10-07');
-  assert.equal(adapter.record.state.rules[0].usedSeconds, 0);
+  assert.equal(adapter.record.state.rules[0].usedSeconds, 10);
   assert.equal(adapter.record.session.checkpointAtMs, next);
+});
+
+test('browser restart does not charge the persisted downtime gap', async () => {
+  const start = new Date(2026, 9, 6, 10, 0, 0).getTime();
+  const adapter = fakeAdapter(
+    baseRecord({
+      session: {
+        ruleId: 'rule-1',
+        startedAtMs: start,
+        checkpointAtMs: start,
+        browserSessionId: 'old-browser-session',
+      },
+    }),
+  );
+  adapter.browserSessionId = 'new-browser-session';
+
+  await createTracker(adapter).handleActivityEvent(start + 30_000);
+  assert.equal(adapter.record.state.rules[0].usedSeconds, 0);
+});
+
+test('device sleep does not charge a long unobserved gap', async () => {
+  const start = new Date(2026, 9, 6, 10, 0, 0).getTime();
+  const adapter = fakeAdapter(
+    baseRecord({
+      session: {
+        ruleId: 'rule-1',
+        startedAtMs: start,
+        checkpointAtMs: start,
+        browserSessionId: 'browser-session',
+      },
+    }),
+  );
+
+  await createTracker(adapter).handleActivityEvent(start + 30 * 60_000);
+  assert.equal(adapter.record.state.rules[0].usedSeconds, 0);
+});
+
+test('exhaustion redirects matching already-open exact and subdomain tabs', async () => {
+  const start = new Date(2026, 9, 6, 10, 0, 0).getTime();
+  const adapter = fakeAdapter(
+    baseRecord({
+      state: {
+        ...baseRecord().state,
+        rules: [{ ...baseRecord().state.rules[0], usedSeconds: 590 }],
+      },
+    }),
+  );
+  adapter.tabs = [
+    { id: 10, url: 'https://example.com/watch' },
+    { id: 11, url: 'https://music.example.com/' },
+    { id: 12, url: 'https://notexample.com/' },
+  ];
+  const tracker = createTracker(adapter);
+
+  await tracker.handleActivityEvent(start);
+  await tracker.handleActivityEvent(start + 10_000);
+
+  assert.deepEqual(adapter.calls.redirects, [
+    { tabId: 10, url: 'chrome-extension://test/src/ui/blocked.html?rule=rule-1' },
+    { tabId: 11, url: 'chrome-extension://test/src/ui/blocked.html?rule=rule-1' },
+  ]);
+});
+
+test('editing a rule recomputes the active session against the new domain', async () => {
+  const start = new Date(2026, 9, 6, 10, 0, 0).getTime();
+  const adapter = fakeAdapter();
+  const tracker = createTracker(adapter);
+  await tracker.handleActivityEvent(start);
+  const response = await tracker.handleMessage(
+    {
+      type: EDIT_RULE,
+      payload: { ruleId: 'rule-1', domain: 'other.test', limitSeconds: 600 },
+    },
+    null,
+    start + 10_000,
+  );
+  await tracker.handleActivityEvent(start + 20_000);
+
+  assert.equal(response.ok, true);
+  assert.equal(adapter.record.state.rules[0].usedSeconds, 10);
+  assert.equal(adapter.record.session, null);
 });
 
 test('concurrent mutations serialize and each reloads the latest storage', async () => {
