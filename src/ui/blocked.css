@@ -1,0 +1,8 @@
+body { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.blocked { width: min(560px, 100%); padding: clamp(32px, 7vw, 64px); border: 1px solid var(--border); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); text-align: center; }
+.blocked__mark { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto 24px; border-radius: 18px; color: var(--blocked); background: color-mix(in srgb, var(--blocked) 12%, transparent); font-size: 2rem; font-weight: 500; }
+.blocked__domain { margin: 0; color: var(--accent); font-weight: 750; }
+.blocked h1 { margin: 10px 0 16px; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.02; letter-spacing: -0.045em; }
+.blocked__allowance { margin: 0; color: var(--text); font-weight: 650; }
+.blocked__unlock { margin: 8px 0 0; color: var(--muted); }
+.blocked__note { margin: 32px auto 0; max-width: 380px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.92rem; line-height: 1.5; }

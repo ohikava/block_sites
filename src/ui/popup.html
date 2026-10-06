@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Лимиты сайтов</title>
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="popup">
+      <header class="popup__header">
+        <div>
+          <p class="eyebrow">Сегодня</p>
+          <h1>Лимиты сайтов</h1>
+        </div>
+        <button id="open-options" class="icon-button" type="button" aria-label="Открыть настройки">Настройки</button>
+      </header>
+      <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+      <p id="empty-state" class="empty-state" hidden></p>
+      <ul id="site-list" class="site-list"></ul>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

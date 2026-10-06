@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Сайт заблокирован</title>
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="blocked.css">
+  </head>
+  <body>
+    <main class="blocked" aria-labelledby="title">
+      <div class="blocked__mark" aria-hidden="true">×</div>
+      <p id="domain" class="blocked__domain">Этот сайт</p>
+      <h1 id="title">Лимит на сегодня исчерпан</h1>
+      <p id="allowance" class="blocked__allowance">Дневной лимит исчерпан.</p>
+      <p id="unlock" class="blocked__unlock">Доступ вернётся в начале следующего дня.</p>
+      <p class="blocked__note">Закройте вкладку и вернитесь к тому, что для вас важно.</p>
+    </main>
+    <script type="module" src="blocked.js"></script>
+  </body>
+</html>
