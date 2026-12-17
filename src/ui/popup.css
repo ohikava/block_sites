@@ -14,3 +14,14 @@ body { width: 380px; min-height: 180px; }
 .site progress { width: 100%; height: 8px; overflow: hidden; border: 0; border-radius: 999px; accent-color: var(--accent); }
 .site--blocked progress { accent-color: var(--blocked); }
 .site p { margin: 7px 0 0; color: var(--muted); font-size: 0.8rem; }
+.weekly-block { margin-top: 14px; }
+.weekly-block__status { margin: 6px 0 0; color: var(--muted); font-size: 0.8rem; }
+.weekly-block > button { width: 100%; }
+.weekly-block > button:disabled { opacity: 0.6; cursor: default; }
+#weekly-confirmation { width: calc(100% - 32px); padding: 16px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--surface); }
+#weekly-confirmation::backdrop { background: rgb(0 0 0 / 50%); }
+#weekly-confirmation h2 { margin: 0; font-size: 1rem; }
+#weekly-confirmation p, #weekly-domains { font-size: 0.9rem; line-height: 1.4; }
+#weekly-domains { max-height: 125px; overflow: auto; overflow-wrap: anywhere; padding-left: 20px; }
+.weekly-block__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#weekly-exceptions { overflow-wrap: anywhere; }

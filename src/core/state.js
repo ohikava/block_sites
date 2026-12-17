@@ -1,5 +1,7 @@
 import { domainsOverlap, hostnameMatches, normalizeDomain } from './domain.js';
 
+import { findMusicSite, isMusicRule } from './music.js';
+
 const MIN_LIMIT_SECONDS = 60;
 const MAX_LIMIT_SECONDS = 86_400;
 
@@ -86,6 +88,7 @@ export function accrueUsage(state, ruleId, elapsedMs) {
 }
 
 export function findMatchingRule(state, urlString) {
+  if (findMusicSite(state, urlString)) return null;
   let url;
   try {
     url = new URL(urlString);
@@ -98,8 +101,13 @@ export function findMatchingRule(state, urlString) {
   return state.rules.find((rule) => hostnameMatches(hostname, rule.domain)) ?? null;
 }
 
-export function isRuleBlocked(rule) {
-  return rule.usedSeconds >= rule.limitSeconds;
+export function isDailyBlockActive(state) {
+  return state.rules.filter((rule) => !isMusicRule(state, rule) && rule.usedSeconds >= rule.limitSeconds).length >= 2;
+}
+
+export function isRuleBlocked(rule, state) {
+  if (state && isMusicRule(state, rule)) return false;
+  return rule.usedSeconds >= rule.limitSeconds || Boolean(state && isDailyBlockActive(state));
 }
 
 export function addRule(state, { id, domain, limitSeconds }) {
@@ -139,7 +147,7 @@ export function editRule(state, ruleId, { domain, limitSeconds }) {
 
   const current = state.rules[index];
   const defer =
-    isRuleBlocked(current) &&
+    isRuleBlocked(current, state) &&
     (normalized.domain !== current.domain || limitSeconds > current.limitSeconds);
   const updated = defer
     ? {
@@ -164,7 +172,7 @@ export function deleteRule(state, ruleId) {
   if (index === -1) return mutationError('RULE_NOT_FOUND');
 
   const current = state.rules[index];
-  if (!isRuleBlocked(current)) {
+  if (!isRuleBlocked(current, state)) {
     return {
       ok: true,
       state: { ...state, rules: state.rules.filter((rule) => rule.id !== ruleId) },

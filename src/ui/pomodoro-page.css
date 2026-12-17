@@ -1,0 +1,35 @@
+.pomodoro-page {
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 65%), var(--bg);
+}
+.focus-screen { width: min(1600px, 100%); margin: 0 auto; padding: 32px 48px; }
+.focus-screen__header { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.focus-screen__header h1 { margin: 6px 0 0; font-size: 1.6rem; letter-spacing: -.04em; }
+.focus-screen__header a { text-decoration: none; display: inline-flex; align-items: center; }
+.focus-screen__eyebrow { margin: 0; color: var(--muted); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; }
+.pomodoro--page { margin: 32px 0 0; padding: 0; border: 0; background: transparent; text-align: center; }
+.pomodoro--page .pomodoro__modes { justify-content: center; gap: 12px; }
+.pomodoro--page .pomodoro__modes button { min-height: 58px; padding: 14px 28px; font-size: 1.1rem; border-radius: 16px; }
+.pomodoro--page .pomodoro__clock {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 45svh; margin: 8px 0;
+  font-size: min(calc(150vw / var(--clock-digits, 5)), 42svh, 25rem);
+  line-height: 1; letter-spacing: -.055em; font-weight: 750;
+}
+.pomodoro--page .pomodoro__hint { font-size: 1rem; margin: 12px auto; max-width: 700px; }
+.pomodoro--page .pomodoro__actions { justify-content: center; gap: 16px; margin-top: 28px; }
+.pomodoro--page .pomodoro__actions .button { min-width: 210px; min-height: 76px; padding: 20px 36px; font-size: 1.35rem; border-radius: 18px; }
+.pomodoro--page .feedback { min-height: 1.4em; color: var(--danger); }
+.pomodoro--page .pomodoro__settings { margin: 28px auto 0; max-width: 740px; }
+.pomodoro--page .pomodoro__settings summary { display: inline-block; padding: 12px; }
+.pomodoro--page .pomodoro__settings form { justify-content: center; padding: 20px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+.pomodoro--page .pomodoro__settings input { width: 120px; min-height: 48px; font-size: 1rem; }
+@media (max-width: 600px) {
+  .focus-screen { padding: 24px 16px; }
+  .focus-screen__header { align-items: flex-start; }
+  .focus-screen__header a { max-width: 160px; font-size: .85rem; }
+  .pomodoro--page .pomodoro__modes { gap: 8px; }
+  .pomodoro--page .pomodoro__modes button { padding: 12px; font-size: .9rem; flex: 1; }
+  .pomodoro--page .pomodoro__clock { min-height: 38svh; }
+  .pomodoro--page .pomodoro__actions .button { min-width: 0; flex: 1 1 130px; padding: 18px; font-size: 1.1rem; }
+}

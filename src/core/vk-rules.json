@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1,
+    "priority": 6,
+    "action": {
+      "type": "redirect",
+      "redirect": { "url": "https://vk.ru/im" }
+    },
+    "condition": {
+      "regexFilter": "^https?://(?:[^/@]+@)?(?:www\\.)?vk\\.ru\\.?(?::[0-9]+)?/feed/?(?:[?#]|$)",
+      "resourceTypes": ["main_frame"]
+    }
+  }
+]

@@ -44,7 +44,7 @@ test('options model sorts domains and labels status and pending changes', () => 
   assert.deepEqual(model.rules.map((rule) => rule.domain), ['a.test', 'b.test', 'c.test']);
   assert.equal(model.rules[0].status, 'Заблокирован');
   assert.equal(model.rules[0].pendingLabel, 'С 7 октября: news.test, 15 минут');
-  assert.equal(model.rules[1].status, 'Доступен');
+  assert.equal(model.rules[1].status, 'Заблокирован');
   assert.equal(model.rules[1].pendingLabel, null);
   assert.equal(model.rules[2].pendingLabel, 'Удалится 7 октября');
 });

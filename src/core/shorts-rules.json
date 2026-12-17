@@ -1,0 +1,15 @@
+[
+  {
+    "id": 1,
+    "priority": 6,
+    "action": {
+      "type": "redirect",
+      "redirect": { "extensionPath": "/src/ui/blocked.html?rule=youtube-shorts" }
+    },
+    "condition": {
+      "requestDomains": ["youtube.com"],
+      "regexFilter": "^https?://[^/]+/shorts(?:[/?#]|$)",
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  }
+]

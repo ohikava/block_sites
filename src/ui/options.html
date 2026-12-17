@@ -2,9 +2,11 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8">
+    <link rel="icon" type="image/svg+xml" href="../icons/pomodoro.svg">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Лимиты сайтов</title>
     <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="pomodoro.css">
     <link rel="stylesheet" href="options.css">
   </head>
   <body>
@@ -13,7 +15,34 @@
         <p class="eyebrow">Фокус</p>
         <h1>Лимиты сайтов</h1>
         <p>Время считается только в активной вкладке сфокусированного окна.</p>
+        <p>Когда два сайта исчерпали дневной лимит, все сайты из списка блокируются до следующего дня.</p>
+        <p>Развлекательные сайты из дневных лимитов автоматически блокируются с 22:00 до 07:00. Для сайтов из списка 15/10 действует исключение из ночной и недельной блокировок.</p>
       </header>
+
+      <section id="pomodoro" class="pomodoro" aria-label="Таймер Pomodoro"></section>
+      <section id="activity" class="panel" aria-label="Статистика работы"></section>
+      <section class="panel" aria-labelledby="music-title">
+        <h2 id="music-title">Музыкальные сайты</h2>
+        <p class="pomodoro__hint">Без дневного лимита, в том числе при общей блокировке. Во время «Работы» не открываются; уже открытые вкладки тоже блокируются. Правило включает поддомены.</p>
+        <p class="pomodoro__hint">Например, music.youtube.com можно исключить из лимита youtube.com. Если добавить сюда youtube.com, весь этот домен будет считаться музыкальным.</p>
+        <form id="music-form" class="rule-form">
+          <label class="field field--domain"><span>Домен музыкального сайта</span><input type="text" placeholder="music.yandex.ru" required autocomplete="off"></label>
+          <button class="button" type="submit">Добавить</button>
+        </form>
+        <p id="music-feedback" class="feedback" role="status"></p>
+        <ul id="music-list" class="music-list"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="cooldown-title">
+        <h2 id="cooldown-title">Сайты с перерывами</h2>
+        <p class="pomodoro__hint">Через 15 минут с открытой вкладкой сайт блокируется на 10 минут. Фоновые вкладки тоже считаются. Если закрыть все вкладки сайта до лимита, отсчёт начнётся заново при следующем открытии.</p>
+        <form id="cooldown-form" class="rule-form">
+          <label class="field field--domain"><span>Домен сайта</span><input type="text" placeholder="reddit.com" required autocomplete="off"></label>
+          <button class="button" type="submit">Добавить</button>
+        </form>
+        <p id="cooldown-feedback" class="feedback" role="status"></p>
+        <ul id="cooldown-list" class="music-list"></ul>
+      </section>
 
       <section class="panel" aria-labelledby="form-title">
         <h2 id="form-title">Добавить правило</h2>

@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Лимиты сайтов",
-  "description": "Считает время в активной вкладке и строго блокирует сайты после дневного лимита.",
+  "description": "Ограничивает время на сайтах, блокирует YouTube Shorts и помогает сосредоточиться.",
   "version": "0.1.0",
   "permissions": [
     "storage",
     "tabs",
     "alarms",
-    "declarativeNetRequestWithHostAccess"
+    "declarativeNetRequestWithHostAccess",
+    "offscreen"
   ],
   "host_permissions": [
     "http://*/*",
@@ -16,6 +17,12 @@
   "background": {
     "service_worker": "src/background/service-worker.js",
     "type": "module"
+  },
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "youtube_shorts", "enabled": true, "path": "src/core/shorts-rules.json" },
+      { "id": "vk_feed", "enabled": true, "path": "src/core/vk-rules.json" }
+    ]
   },
   "action": {
     "default_title": "Лимиты сайтов",
@@ -35,5 +42,9 @@
         "https://*/*"
       ]
     }
-  ]
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "minimum_chrome_version": "116"
 }

@@ -26,7 +26,7 @@ test('manifest declares focused tracking, storage, alarms, and host-aware DNR pe
   const manifest = await readManifest();
   assert.deepEqual(
     [...manifest.permissions].sort(),
-    ['alarms', 'declarativeNetRequestWithHostAccess', 'storage', 'tabs'].sort(),
+    ['alarms', 'declarativeNetRequestWithHostAccess', 'storage', 'tabs', 'offscreen'].sort(),
   );
   assert.deepEqual([...manifest.host_permissions].sort(), ['http://*/*', 'https://*/*']);
 });
@@ -44,6 +44,7 @@ test('all manifest and HTML entry points exist and use local resources only', as
     manifest.background.service_worker,
     manifest.action.default_popup,
     manifest.options_ui.page,
+    ...manifest.declarative_net_request.rule_resources.map((ruleset) => ruleset.path),
     ...manifest.web_accessible_resources.flatMap((group) => group.resources),
   ];
 

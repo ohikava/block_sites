@@ -2,9 +2,11 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8">
+    <link rel="icon" type="image/svg+xml" href="../icons/pomodoro.svg">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Лимиты сайтов</title>
     <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="pomodoro.css">
     <link rel="stylesheet" href="popup.css">
   </head>
   <body>
@@ -16,6 +18,22 @@
         </div>
         <button id="open-options" class="icon-button" type="button" aria-label="Открыть настройки">Настройки</button>
       </header>
+      <section class="weekly-block" aria-label="Недельная блокировка">
+        <button id="weekly-start" class="button button--danger" type="button" disabled>Заблокировать развлечения</button>
+        <p id="weekly-status" class="weekly-block__status" role="status"></p>
+      </section>
+      <p id="nightly-status" class="weekly-block__status" role="status" hidden></p>
+      <dialog id="weekly-confirmation" aria-labelledby="weekly-heading">
+        <h2 id="weekly-heading">Заблокировать на неделю?</h2>
+        <p>Перечисленные сайты и их поддомены будут заблокированы на 7 суток. Отменить блокировку досрочно через расширение нельзя.</p>
+        <ul id="weekly-domains"></ul>
+        <p id="weekly-exceptions" hidden></p>
+        <form method="dialog" class="weekly-block__actions">
+          <button class="button button--quiet" value="cancel" autofocus>Отмена</button>
+          <button class="button" value="confirm">Заблокировать</button>
+        </form>
+      </dialog>
+      <section id="pomodoro" class="pomodoro" aria-label="Таймер Pomodoro"></section>
       <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
       <p id="empty-state" class="empty-state" hidden></p>
       <ul id="site-list" class="site-list"></ul>

@@ -1,4 +1,7 @@
+import { isWorking } from './pomodoro.js';
+import { musicBlockingRule } from './music.js';
 import { isRuleBlocked } from './state.js';
+import { entertainmentRules } from './entertainment.js';
 
 function codedError(code, message) {
   const error = new Error(message);
@@ -27,7 +30,12 @@ export function buildBlockingRules(state, blockedPageBaseUrl) {
   }
 
   const usedIds = new Map();
-  return state.rules.filter(isRuleBlocked).map((rule) => {
+  const rules = [
+    ...state.rules.filter((rule) => isRuleBlocked(rule, state)),
+    ...(state.musicSites ?? []).map(musicBlockingRule),
+    ...entertainmentRules(state),
+  ];
+  return rules.map((rule) => {
     const id = dnrRuleId(rule.id);
     const collision = usedIds.get(id);
     if (collision && collision !== rule.id) {
@@ -40,11 +48,12 @@ export function buildBlockingRules(state, blockedPageBaseUrl) {
     const escapedDomain = rule.domain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return {
       id,
-      priority: 1,
-      action: { type: 'redirect', redirect: { url: redirect.href } },
+      priority: rule.priority ?? (rule.music ? 2 : 1),
+      action: rule.music && !isWorking(state) ? { type: 'allow' } : { type: 'redirect', redirect: { url: redirect.href } },
       condition: {
         regexFilter: `^https?://(?:[^/@]+@)?(?:[a-z0-9-]+\\.)*${escapedDomain}\\.?(?::[0-9]+)?(?:[/?#]|$)`,
         resourceTypes: ['main_frame'],
+        ...(rule.excludedDomains?.length ? { excludedRequestDomains: rule.excludedDomains } : {}),
       },
     };
   });

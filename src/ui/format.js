@@ -36,6 +36,12 @@ export function formatEffectiveDate(dateKey) {
   );
 }
 
+export function formatDeadline(timestampMs) {
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
+  }).format(timestampMs);
+}
+
 export function nextDateKey(dateKey) {
   const [year, month, day] = dateKey.split('-').map(Number);
   const date = new Date(year, month - 1, day + 1);

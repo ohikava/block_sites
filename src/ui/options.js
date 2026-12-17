@@ -1,10 +1,17 @@
+import { isMusicRule } from '../core/music.js';
+import { isWorking } from '../core/pomodoro.js';
+import { mountPomodoro } from './pomodoro.js';
+import { mountActivity } from './activity.js';
+import { mountMusic } from './music.js';
 import { isRuleBlocked } from '../core/state.js';
-import { ADD_RULE, DELETE_RULE, EDIT_RULE, GET_STATE } from '../shared/messages.js';
-import { formatDuration, formatEffectiveDate, formatError, nextDateKey } from './format.js';
+import { cooldownSites, entertainmentRules, findEntertainmentBlock, PLAY_LIMIT_MS } from '../core/entertainment.js';
+import { ADD_COOLDOWN_SITE, ADD_RULE, DELETE_COOLDOWN_SITE, DELETE_RULE, EDIT_RULE, GET_STATE } from '../shared/messages.js';
+import { formatDeadline, formatDuration, formatEffectiveDate, formatError, nextDateKey } from './format.js';
 
 export function optionsViewModel(state) {
   if (!state.rules.length) return { empty: true, rules: [] };
   const effectiveDate = formatEffectiveDate(nextDateKey(state.dateKey));
+  const restrictions = entertainmentRules(state);
   const rules = [...state.rules]
     .sort((a, b) => a.domain.localeCompare(b.domain))
     .map((rule) => {
@@ -14,11 +21,13 @@ export function optionsViewModel(state) {
       } else if (rule.pending?.type === 'edit') {
         pendingLabel = `С ${effectiveDate}: ${rule.pending.domain}, ${formatDuration(rule.pending.limitSeconds)}`;
       }
+      const blocked = Boolean(findEntertainmentBlock(restrictions, `https://${rule.domain}/`)) ||
+        (isMusicRule(state, rule) ? isWorking(state) : isRuleBlocked(rule, state));
       return {
         ...rule,
-        blocked: isRuleBlocked(rule),
-        status: isRuleBlocked(rule) ? 'Заблокирован' : 'Доступен',
-        usedLabel: `${formatDuration(rule.usedSeconds)} из ${formatDuration(rule.limitSeconds)}`,
+        blocked,
+        status: blocked ? 'Заблокирован' : 'Доступен',
+        usedLabel: isMusicRule(state, rule) ? 'Музыкальный сайт — без дневного лимита' : `${formatDuration(rule.usedSeconds)} из ${formatDuration(rule.limitSeconds)}`,
         pendingLabel,
       };
     });
@@ -49,6 +58,9 @@ export function nextFormState(form, response) {
 }
 
 async function startOptionsPage(document, chromeApi) {
+  mountPomodoro(document, chromeApi);
+  mountActivity(document, chromeApi);
+  mountMusic(document, chromeApi);
   const form = document.querySelector('#rule-form');
   const domainInput = document.querySelector('#domain');
   const hoursInput = document.querySelector('#hours');
@@ -58,6 +70,10 @@ async function startOptionsPage(document, chromeApi) {
   const feedback = document.querySelector('#feedback');
   const submit = document.querySelector('#submit-rule');
   const cancel = document.querySelector('#cancel-edit');
+  const cooldownForm = document.querySelector('#cooldown-form');
+  const cooldownInput = cooldownForm.querySelector('input');
+  const cooldownList = document.querySelector('#cooldown-list');
+  const cooldownFeedback = document.querySelector('#cooldown-feedback');
   let currentState = null;
   let formState = { domain: '', hours: '0', minutes: '30', editingId: null, error: '' };
 
@@ -83,6 +99,22 @@ async function startOptionsPage(document, chromeApi) {
 
   function render() {
     const model = optionsViewModel(currentState);
+    cooldownList.replaceChildren();
+    for (const site of cooldownSites(currentState)) {
+      const item = document.createElement('li');
+      const label = document.createElement('span');
+      let status = 'Откройте сайт для начала отсчёта';
+      if (site.blockedUntilMs) {
+        status = `Перерыв до ${formatDeadline(site.blockedUntilMs)}`;
+      } else if (site.openedAtMs !== undefined) {
+        status = `Время до ${formatDeadline(site.openedAtMs + PLAY_LIMIT_MS)}`;
+      }
+      label.textContent = `${site.domain} · ${status}`;
+      const remove = makeButton('Удалить', 'button button--danger', () => changeCooldown(DELETE_COOLDOWN_SITE, site.domain));
+      remove.disabled = Boolean(site.blockedUntilMs);
+      item.append(label, remove);
+      cooldownList.append(item);
+    }
     empty.hidden = !model.empty;
     list.replaceChildren();
     for (const rule of model.rules) {
@@ -134,6 +166,23 @@ async function startOptionsPage(document, chromeApi) {
     }
   }
 
+  async function changeCooldown(type, domain) {
+    cooldownFeedback.textContent = '';
+    const response = await send({ type, payload: { domain } });
+    if (!response.ok) {
+      cooldownFeedback.textContent = response.error?.message || formatError(response.error?.code);
+      return;
+    }
+    if (type === ADD_COOLDOWN_SITE) cooldownForm.reset();
+    currentState = response.data.state;
+    render();
+  }
+
+  cooldownForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    void changeCooldown(ADD_COOLDOWN_SITE, cooldownInput.value);
+  });
+
   async function load() {
     const response = await send({ type: GET_STATE });
     if (!response.ok) {
@@ -166,6 +215,12 @@ async function startOptionsPage(document, chromeApi) {
     syncForm();
   });
 
+  chromeApi.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.siteTimeLimiter?.newValue) {
+      currentState = changes.siteTimeLimiter.newValue.state;
+      render();
+    }
+  });
   syncForm();
   await load();
 }
